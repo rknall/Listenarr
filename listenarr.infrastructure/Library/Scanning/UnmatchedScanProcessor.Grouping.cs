@@ -175,47 +175,6 @@ namespace Listenarr.Infrastructure.Library.Scanning
             return FileUtils.ValuesOverlap(leftAuthor, rightAuthor);
         }
 
-        private static async Task<IReadOnlyDictionary<string, PathParsedMetadata>> ReadEmbeddedTagsForFilesAsync(
-            IEnumerable<string> files,
-            string ffprobePath,
-            FileSystemPathSemantics semantics,
-            IReadOnlyDictionary<string, string> fileObjectIdentities,
-            CancellationToken ct)
-        {
-            var result = new Dictionary<string, PathParsedMetadata>(semantics.Comparer);
-            foreach (var file in files)
-            {
-                var canonicalFile = FileSystemPathIdentity.Canonicalize(
-                    file,
-                    semantics.Syntax);
-                fileObjectIdentities.TryGetValue(
-                    canonicalFile,
-                    out var expectedPhysicalObjectIdentity);
-                if (string.Equals(
-                        expectedPhysicalObjectIdentity,
-                        ScanFileDiscovery.PinnedPathOnlyIdentity,
-                        StringComparison.Ordinal))
-                {
-                    expectedPhysicalObjectIdentity = null;
-                }
-
-                using var lease =
-                    PinnedAudiobookFileRegistrationLease.OpenForMetadataRead(
-                        file,
-                        expectedPhysicalObjectIdentity);
-                result[file] = await PathMetadataParser.ReadEmbeddedTagsAsync(
-                    lease.MetadataPath,
-                    ffprobePath,
-                    ct);
-                if (!lease.MatchesCurrentPublication())
-                {
-                    throw new InvalidOperationException(
-                        "The unmatched metadata candidate changed during embedded-tag extraction.");
-                }
-            }
-
-            return result;
-        }
 
         internal static async Task ApplyPinnedFolderMetadataAsync(
             PathParsedMetadata target,

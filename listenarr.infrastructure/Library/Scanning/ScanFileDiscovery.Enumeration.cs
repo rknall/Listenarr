@@ -87,6 +87,19 @@ internal static partial class ScanFileDiscovery
                             continue;
                         }
 
+                        if (HasUnrepresentableName(visibleFile))
+                        {
+                            logger.LogWarning(
+                                "Skipped file with a name that is not valid UTF-8 while scanning job {JobId}: {Path}",
+                                jobId,
+                                LogRedaction.SanitizeFilePath(visibleFile));
+                            issues.Add(new ScanDiscoveryIssue(
+                                ScanDiscoveryIssueKind.EnumerationFailure,
+                                visibleFile,
+                                "The file name is not valid UTF-8 and cannot be opened."));
+                            continue;
+                        }
+
                         var fileName = Path.GetFileName(visibleFile);
                         using var pinnedFile = directory.OpenExistingFile(
                             fileName,
@@ -312,6 +325,9 @@ internal static partial class ScanFileDiscovery
                 PinnedPathOnlyIdentity,
                 StringComparison.Ordinal)
             || directory.MatchesDirectoryObjectIdentity(expectedIdentity));
+
+    internal static bool HasUnrepresentableName(string path) =>
+        Path.GetFileName(path).Contains('\uFFFD');
 
     private static bool IsFilesystemException(Exception exception) =>
         exception is IOException

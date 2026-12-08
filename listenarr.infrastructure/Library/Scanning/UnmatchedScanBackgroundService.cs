@@ -371,6 +371,7 @@ namespace Listenarr.Infrastructure.Library.Scanning
                             ffprobePath,
                             semantics,
                             enumeration.FileObjectIdentities,
+                            _logger,
                             token);
                         if (groupedFiles.Count > 1)
                         {
@@ -405,7 +406,7 @@ namespace Listenarr.Infrastructure.Library.Scanning
                         {
                             tags = cachedTags;
                         }
-                        else if (!string.IsNullOrEmpty(ffprobePath))
+                        else if (embeddedTagsByFile == null && !string.IsNullOrEmpty(ffprobePath))
                         {
                             var canonicalRepresentative = FileSystemPathIdentity.Canonicalize(
                                 representative,
